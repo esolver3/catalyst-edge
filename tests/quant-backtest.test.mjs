@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {backtest,holdout} from "../research/quant-backtest.mjs";
+const bars=Array.from({length:100},(_,i)=>({time:i*3600000,open:100+i,close:100+i}));
+test("rising momentum earns simulated return",()=>{const r=backtest(bars);assert.ok(r.final>100);assert.equal(r.closedTrades,1);assert.equal(r.mode,"simulation");});
+test("costs reduce returns",()=>assert.ok(backtest(bars).final<backtest(bars,{feeBps:0,slippageBps:0}).final));
+test("flat market remains cash",()=>assert.equal(backtest(bars.map(b=>({...b,open:100,close:100}))).final,100));
+test("reject missing bars",()=>assert.throws(()=>backtest(bars.filter((_,i)=>i!==30))));
+test("holdout begins with fresh capital",()=>assert.equal(holdout(bars).holdout.equity[0],100));
+test("reject negative costs",()=>assert.throws(()=>backtest(bars,{feeBps:-1})));
